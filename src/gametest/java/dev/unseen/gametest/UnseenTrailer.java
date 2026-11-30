@@ -123,11 +123,32 @@ final class UnseenTrailer {
 		return new Cam(ox + x, gy + y, oz + z, ox + tx, gy + ty, oz + tz);
 	}
 
-	private void put(Cam c) {
+	/** The camera at c: a cut (a teleport, server and client) when {@code snap}, else moved on the client, which the recorder blends
+	 * between ticks (a smooth move at 60 fps); the client's spectator sends its place and look to the server each tick. */
+	private void put(Cam c, boolean snap) {
 		double dx = c.tx - c.x, dy = c.ty - c.y, dz = c.tz - c.z;
-		double yaw = Math.toDegrees(Math.atan2(-dx, dz));
-		double pitch = -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
-		server.runCommand(String.format(Locale.ROOT, "tp @p %.3f %.3f %.3f %.2f %.2f", c.x, c.y - 1.62, c.z, yaw, pitch));
+		float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+		float pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
+		double y = c.y - 1.62;
+		if (snap) {
+			server.runCommand(String.format(Locale.ROOT, "tp @p %.3f %.3f %.3f %.2f %.2f", c.x, y, c.z, yaw, pitch));
+		}
+		context.runOnClient(client -> {
+			var p = client.player;
+			if (snap) {
+				p.snapTo(c.x, y, c.z, yaw, pitch);
+			} else {
+				p.setPos(c.x, y, c.z);
+				p.setYRot(yaw);
+				p.setXRot(pitch);
+			}
+			p.setYHeadRot(yaw);
+			p.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+		});
+	}
+
+	private void put(Cam c) {
+		put(c, true);
 	}
 
 	private void settle(int ticks) {
@@ -155,7 +176,7 @@ final class UnseenTrailer {
 		try {
 			for (int t = 0; t <= ticks; t++) {
 				mark = t;
-				put(beat.at(t));
+				put(beat.at(t), false);
 				context.waitTick();
 			}
 		} finally {
@@ -238,14 +259,14 @@ final class UnseenTrailer {
 				for (int z = -60; z <= 60; z++) {
 					double d = Math.sqrt(x * x + z * z);
 					int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ox + x, oz + z);
-					int target = d < 30 ? gy : (int) Math.round(gy + (top - gy) * Math.min(1, (d - 30) / 30.0));
+					int target = d < 40 ? gy : (int) Math.round(gy + (top - gy) * Math.min(1, (d - 40) / 20.0));
 					for (int y = gy - 6; y < target; y++) {
 						BlockState s = level.getBlockState(q.set(ox + x, y, oz + z));
 						if (s.isAir() || !s.getFluidState().isEmpty() || s.canBeReplaced()) {
 							level.setBlock(q, y == target - 1 ? Blocks.SNOW_BLOCK.defaultBlockState() : Blocks.DIRT.defaultBlockState(), 2);
 						}
 					}
-					if (d < 30) {
+					if (d < 40) {
 						for (int y = gy; y < gy + 30; y++) {
 							level.setBlock(q.set(ox + x, y, oz + z), Blocks.AIR.defaultBlockState(), 2);
 						}
@@ -256,15 +277,15 @@ final class UnseenTrailer {
 			return null;
 		});
 		// floor, walls, corners, roof
-		fill(0, -1, 0, 8, -1, 6, "minecraft:spruce_planks");
-		fill(0, 0, 0, 8, 3, 6, "minecraft:spruce_planks hollow");
+		// a hollow box: its bottom face (y -1) the floor, its top face (y 4) the ceiling, the room y 0..3
+		fill(0, -1, 0, 8, 4, 6, "minecraft:spruce_planks hollow");
 		for (int[] c : new int[][] {{0, 0}, {8, 0}, {0, 6}, {8, 6}}) {
-			fill(c[0], 0, c[1], c[0], 3, c[1], "minecraft:spruce_log");
+			fill(c[0], 0, c[1], c[0], 4, c[1], "minecraft:spruce_log");
 		}
-		fill(-1, 4, -1, 9, 4, 7, "minecraft:spruce_slab[type=bottom]");
-		fill(0, 5, 1, 8, 5, 5, "minecraft:spruce_slab[type=bottom]");
-		fill(0, 6, 2, 8, 6, 4, "minecraft:spruce_slab[type=bottom]");
-		fill(1, 4, 1, 7, 4, 5, "minecraft:spruce_planks");
+		fill(-1, 5, -1, 9, 5, 7, "minecraft:spruce_slab[type=bottom]");
+		fill(0, 6, 1, 8, 6, 5, "minecraft:spruce_slab[type=bottom]");
+		fill(0, 7, 2, 8, 7, 4, "minecraft:spruce_slab[type=bottom]");
+		fill(0, 5, 0, 8, 5, 6, "minecraft:spruce_planks");
 		// windows: two each side wall, two either side of the door
 		for (int z : new int[] {2, 4}) {
 			fill(0, 1, z, 0, 2, z, "minecraft:glass_pane");
@@ -299,8 +320,8 @@ final class UnseenTrailer {
 		server.computeOnServer(srv -> {
 			ServerLevel level = srv.overworld();
 			BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
-			for (int x = -45; x <= 45; x++) {
-				for (int z = -45; z <= 45; z++) {
+			for (int x = -58; x <= 58; x++) {
+				for (int z = -58; z <= 58; z++) {
 					if (x >= -1 && x <= 9 && z >= -1 && z <= 7) {
 						continue;
 					}
@@ -320,7 +341,7 @@ final class UnseenTrailer {
 
 	/** 1: the steak. An empty furnace in plain view fills itself and lights, the only scare that happens where you can see it. */
 	private void steak() {
-		cmd("time set 14000");
+		cmd("time set 15500");
 		Cam a = at(3.6, 1.62, 2.6, 7.5, 0.5, 2.5), b = at(4.4, 1.55, 2.55, 7.5, 0.5, 2.5);
 		film(1, "steak", 260, t -> {
 			if (t == 40) {
@@ -346,7 +367,7 @@ final class UnseenTrailer {
 	 * house, and a sign with something said in chat. Tried a few times each, as the director would on later rolls.
 	 */
 	private void farScares() {
-		cmd("time set 16000");
+		cmd("time set 17000");
 		server.computeOnServer(srv -> {
 			ServerPlayer player = srv.getPlayerList().getPlayers().get(0);
 			Director.get().onChat(player, "is someone out there?");
@@ -408,8 +429,8 @@ final class UnseenTrailer {
 		double fx = -Math.sin(th), fz = Math.cos(th);
 		double cx = s.getX() + 0.5, cy = s.getY() + 0.75, cz = s.getZ() + 0.5;
 		log("sign at " + s.toShortString() + " rotation " + rot);
-		Cam a = new Cam(cx + fx * 4.2 + fz * 0.8, cy + 0.6, cz + fz * 4.2 - fx * 0.8, cx, cy, cz);
-		Cam b = new Cam(cx + fx * 2.3, cy + 0.15, cz + fz * 2.3, cx, cy, cz);
+		Cam a = new Cam(cx + fx * 3.0 + fz * 0.5, cy + 0.5, cz + fz * 3.0 - fx * 0.5, cx, cy, cz);
+		Cam b = new Cam(cx + fx * 1.6, cy + 0.1, cz + fz * 1.6, cx, cy, cz);
 		film(4, "sign", 240, t -> a.lerp(b, ease(t / 240.0)));
 	}
 
@@ -424,18 +445,19 @@ final class UnseenTrailer {
 	 * behind go out one at a time, the farthest first (heard, not seen: it never acts in view); then the camera turns round.
 	 */
 	private void torches() {
-		int px = 30, pz = 3;
+		// west of the cabin, on the levelled yard: torches from x -8 out to x -32 (every 3), the camera walking on west from x -31
+		int px = -8, pz = 3;
 		for (int i = 0; i < 9; i++) {
-			int x = px + i * 3;
+			int x = px - i * 3;
 			int z = pz + (i % 2 == 0 ? -2 : 2);
 			set(x, 0, z, "minecraft:spruce_fence");
 			set(x, 1, z, "minecraft:torch");
 		}
 		cmd("time set 16000");
-		Cam s1 = at(px + 2, 3.0, pz + 12, px + 14, 0.8, pz), s2 = at(px + 10, 2.4, pz + 11, px + 18, 0.8, pz);
+		Cam s1 = at(px - 2, 3.0, pz + 12, px - 14, 0.8, pz), s2 = at(px - 10, 2.4, pz + 11, px - 18, 0.8, pz);
 		film(6, "path", 200, t -> s1.lerp(s2, ease(t / 200.0)));
-		// walking east along the path from its east end (x px+27) on; the torches behind
-		double sx = px + 26.5, ex = px + 36.5;
+		// walking west along the path from its west end on; the torches behind (east)
+		double sx = px - 24.5, ex = px - 30.5;
 		film(7, "walk", 520, t -> {
 			if (t == 20) {
 				scare("torchtrail");
@@ -443,7 +465,7 @@ final class UnseenTrailer {
 			double x = sx + (ex - sx) * ease(t / 380.0);
 			double turn = ease((t - 380) / 70.0);   // 0 facing east, 1 facing west
 			double yaw = Math.PI * turn;
-			double lx = Math.cos(yaw) * 10, lz = Math.sin(yaw) * 10;
+			double lx = -Math.cos(yaw) * 10, lz = Math.sin(yaw) * 10;   // 0 facing west (-x), 1 facing east
 			return new Cam(ox + x, gy + 1.62, oz + pz + 0.5, ox + x + lx, gy + 1.2, oz + pz + 0.5 - lz);
 		});
 	}
@@ -451,7 +473,7 @@ final class UnseenTrailer {
 	/** 8-10: wide, slow and quiet, under the idea cards: the cabin under the night sky, in falling snow, and at first light. */
 	private void wides() {
 		cmd("time set 18000");
-		Cam a = at(-30, 9, 34, 4, 2, 3), b = at(-24, 8, 38, 4, 2, 3);
+		Cam a = at(-20, 5, 26, 4, 2, 3), b = at(-15, 4.5, 29, 4, 2, 3);
 		film(8, "night", 300, t -> a.lerp(b, ease(t / 300.0)));
 		cmd("weather rain");
 		context.waitTicks(100);
