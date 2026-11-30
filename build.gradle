@@ -31,6 +31,21 @@ fabricApi {
 	}
 }
 
+// Films with shaders (the channel trailer, as Wildcatter's Shorts): SHORTS_SHADERS=<the shader kit folder> copies the kit into the client
+// test's run folder after that folder is cleared. Unset, the run is unshaded as before.
+def shortsShaders = providers.environmentVariable("SHORTS_SHADERS")
+def installShaderKit = tasks.register("installShaderKit", Copy) {
+	onlyIf { shortsShaders.isPresent() }
+	outputs.upToDateWhen { false }
+	from(shortsShaders.orElse(layout.buildDirectory.dir("no-shader-kit").get().asFile.path))
+	exclude("README.md")
+	into(layout.buildDirectory.dir("run/clientGameTest"))
+	mustRunAfter("deleteGameTestRunDir")
+}
+tasks.matching { it.name == "runClientGameTest" }.configureEach {
+	dependsOn(installShaderKit)
+}
+
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"

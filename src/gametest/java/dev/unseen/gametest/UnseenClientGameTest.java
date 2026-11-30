@@ -30,6 +30,10 @@ import net.minecraft.world.level.levelgen.Heightmap;
 public class UnseenClientGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		if ("trailer".equals(System.getenv("UNSEEN_ONLY"))) {
+			new UnseenTrailer(context).run();   // the channel trailer's films, not the checks
+			return;
+		}
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			TestServerContext server = world.getServer();
 			context.waitTicks(40);

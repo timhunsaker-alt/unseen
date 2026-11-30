@@ -9,6 +9,9 @@
 			"dev.unseen.gametest.UnseenClientGameTest"
 		]
 	},
+	"mixins": [
+		"unseen-gametest.mixins.json"
+	],
 	"depends": {
 		"unseen": "*",
 		"fabric-api": "*"
