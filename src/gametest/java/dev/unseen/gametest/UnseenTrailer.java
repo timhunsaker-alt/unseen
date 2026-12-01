@@ -353,7 +353,8 @@ final class UnseenTrailer {
 
 	/** 2: the knock. Inside, facing the bed; three knocks on the door behind; the camera turns to the door: nobody. */
 	private void knock() {
-		Cam bedward = at(4.5, 1.62, 4.3, 1.5, 0.6, 1.5), doorward = at(4.5, 1.62, 3.9, 4.5, 1.0, 6.5);
+		// the knock needs the door 3 to 16 blocks off and out of view: the camera by the bookshelves, facing the bed, the door behind
+		Cam bedward = at(5.6, 1.62, 1.9, 1.5, 0.6, 1.5), doorward = at(5.4, 1.62, 2.1, 4.5, 1.0, 6.5);
 		film(2, "knock", 300, t -> {
 			if (t == 30) {
 				scare("knock");
