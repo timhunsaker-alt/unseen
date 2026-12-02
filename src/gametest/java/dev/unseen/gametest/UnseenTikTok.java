@@ -445,7 +445,7 @@ final class UnseenTikTok {
 	/** 6: the knock. Inside, facing the bed; three knocks on the shut door behind; the camera turns to the door: nobody. */
 	private void knock() {
 		// the knock needs the door 3 to 16 blocks off and out of view: the camera by the bookshelves, facing the bed, the door behind
-		Cam bedward = at(5.6, 1.62, 1.9, 2.3, 0.5, 2.6), doorward = at(5.4, 1.62, 2.1, 4.5, 1.0, 6.5);
+		Cam bedward = at(5.6, 1.62, 1.9, 2.3, 0.5, 1.6), doorward = at(5.4, 1.62, 2.1, 4.5, 1.0, 6.5);
 		film(6, "knock", 300, 0.02, t -> {
 			if (t == 30) {
 				scare("knock");
