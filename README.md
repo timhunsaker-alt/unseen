@@ -26,7 +26,7 @@ player, slowly gets bolder, and waits for moments when nobody is looking.
 | `sign` | Dread 3+, away from home | A sign near your house with something you said in chat written on it. |
 | `deathflower` | Dread 1+, after you die | One flower where you died, once you've walked away. |
 | `doorstep` | Dread 2+, away from home | One flower set on your doorstep. |
-| `candle` | Dread 3+, away from home | A lit candle on the floor by your bed. |
+| `candle` | Dread 3+, away from home | A lit candle on the floor by your bed, in the same room. |
 | `tamper` | Dread 2+, away from home | An item frame turned a notch, or a campfire flipped lit/unlit. |
 | `sorted` | Dread 2+, away from home | One of your chests, sorted. Nothing missing. |
 | `crops` | Dread 2+, away from home | A ripe row of crops harvested and replanted; the harvest is put away in a chest. |

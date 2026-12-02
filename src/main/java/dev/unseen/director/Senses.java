@@ -160,6 +160,43 @@ public final class Senses {
 				&& level.getFluidState(below).isEmpty();
 	}
 
+	/**
+	 * The bed's own room: every open block reachable from the air beside and above the bed without passing through
+	 * anything solid, any fluid, or anywhere that sees the sky, inside a box around the bed ({@code radius} blocks
+	 * out, {@code down} below, {@code up} above). Walls, glass and closed doors stop it, so a roof overhang on the
+	 * other side of a wall is not part of the room. Never loads chunks.
+	 */
+	public static java.util.Set<BlockPos> roomAround(ServerLevel level, BlockPos bed, int radius, int down, int up) {
+		java.util.Set<BlockPos> room = new java.util.HashSet<>();
+		java.util.ArrayDeque<BlockPos> queue = new java.util.ArrayDeque<>();
+		for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+			if (side != net.minecraft.core.Direction.DOWN) {
+				queue.add(bed.relative(side));
+			}
+		}
+		while (!queue.isEmpty()) {
+			BlockPos pos = queue.poll();
+			if (room.contains(pos) || Math.abs(pos.getX() - bed.getX()) > radius || Math.abs(pos.getZ() - bed.getZ()) > radius
+					|| pos.getY() < bed.getY() - down || pos.getY() > bed.getY() + up || !isOpenIndoors(level, pos)) {
+				continue;
+			}
+			room.add(pos);
+			for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+				queue.add(pos.relative(side));
+			}
+		}
+		return room;
+	}
+
+	/** Open space under a roof: loaded, nothing to bump into, no fluid, no sky above. */
+	private static boolean isOpenIndoors(ServerLevel level, BlockPos pos) {
+		if (!level.hasChunkAt(pos)) {
+			return false;
+		}
+		BlockState state = level.getBlockState(pos);
+		return state.getCollisionShape(level, pos).isEmpty() && level.getFluidState(pos).isEmpty() && !level.canSeeSky(pos);
+	}
+
 	/** Chests and barrels around a spot, nearest first. */
 	public static List<Container> containersNear(ServerLevel level, BlockPos center) {
 		List<BlockPos> found = new ArrayList<>();

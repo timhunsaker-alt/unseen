@@ -35,6 +35,7 @@ public class UnseenClientGameTest implements FabricClientGameTest {
 			context.waitTicks(40);
 			footprintsStayOnTheGround(context, server);
 			suspiciousSteak(context, server);
+			candleStaysInside(context, server);
 		}
 	}
 
@@ -178,6 +179,103 @@ public class UnseenClientGameTest implements FabricClientGameTest {
 		context.takeScreenshot("footprints-under-canopy");
 		check(wrong.isEmpty(), "footprints not on the ground (ground is y=" + free + "): " + wrong);
 		System.out.println("[unseen-test] footprints: " + prints.size() + " prints, all on the ground at y=" + free);
+	}
+
+	/**
+	 * A small stone room with the bed head against the east wall, and the roof running on past that wall into an
+	 * overhang. The overhang is covered ground right next to the bed, so the candle must still go inside the room.
+	 * With the room's floor covered in carpet there is nowhere inside to stand a candle: the event must skip.
+	 */
+	private void candleStaysInside(ClientGameTestContext context, TestServerContext server) {
+		int free = server.computeOnServer(srv -> srv.overworld().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, 73, 73));
+		int floor = free - 1;
+		server.runCommand("fill 64 " + floor + " 64 84 " + (free + 8) + " 84 minecraft:air"); // a clear patch
+		server.runCommand("fill 64 " + floor + " 64 84 " + floor + " 84 minecraft:stone"); // stone floor, inside and out
+		server.runCommand("fill 70 " + floor + " 70 76 " + (free + 3) + " 76 minecraft:stone_bricks hollow"); // the room
+		server.runCommand("fill 71 " + floor + " 71 75 " + floor + " 75 minecraft:stone"); // its floor
+		server.runCommand("fill 77 " + (free + 3) + " 70 78 " + (free + 3) + " 76 minecraft:stone_bricks"); // the overhang
+		server.runCommand("setblock 74 " + free + " 73 minecraft:red_bed[facing=east,part=foot]");
+		server.runCommand("setblock 75 " + free + " 73 minecraft:red_bed[facing=east,part=head]"); // head against the wall
+		BlockPos bed = new BlockPos(75, free, 73);
+		int awayY = server.computeOnServer(srv -> srv.overworld().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, 73, 110));
+		String goAway = "tp @p 73 " + awayY + " 110 0 0"; // 37 blocks south, facing south, away from the house
+		server.runCommand(goAway);
+		context.waitTicks(20);
+
+		server.runOnServer(srv -> {
+			PlayerRecord record = Director.get().record(srv.getPlayerList().getPlayers().get(0));
+			record.homePos = bed.asLong();
+			record.homeDimension = srv.overworld().dimension().identifier().toString();
+		});
+
+		// 30 candles, each one checked and taken away again.
+		List<String> outside = server.computeOnServer(srv -> {
+			List<String> problems = new ArrayList<>();
+			for (int run = 0; run < 30; run++) {
+				if (!runCandle(srv)) {
+					problems.add("run " + run + " placed nothing");
+					continue;
+				}
+				List<BlockPos> candles = candlesNear(srv.overworld(), free);
+				if (candles.size() != 1) {
+					problems.add("run " + run + " left " + candles.size() + " candles");
+				}
+				for (BlockPos pos : candles) {
+					if (pos.getX() < 71 || pos.getX() > 75 || pos.getZ() < 71 || pos.getZ() > 75) {
+						problems.add(pos.toShortString());
+					}
+					srv.overworld().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+				}
+			}
+			return problems;
+		});
+		check(outside.isEmpty(), "candles outside the room: " + outside);
+
+		// One more, kept, to look at from inside the room.
+		boolean placed = server.computeOnServer(UnseenClientGameTest::runCandle);
+		check(placed, "the candle event should have placed a candle in the room");
+		server.runCommand("tp @p 71 " + free + " 72 -65 20"); // in the west corner, looking east along the bed
+		context.waitTicks(20);
+		context.takeScreenshot("candle-in-room");
+		server.runCommand(goAway);
+		context.waitTicks(20);
+		server.runOnServer(srv -> {
+			for (BlockPos pos : candlesNear(srv.overworld(), free)) {
+				srv.overworld().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+			}
+		});
+
+		// Carpet over the whole floor: no candle can stand inside, and the overhang outside must not be used instead.
+		server.runCommand("fill 71 " + free + " 71 75 " + free + " 75 minecraft:white_carpet replace minecraft:air");
+		context.waitTicks(5);
+		boolean skipped = server.computeOnServer(srv -> !runCandle(srv) && candlesNear(srv.overworld(), free).isEmpty());
+		check(skipped, "with the floor carpeted the candle event should skip and place no candle");
+		System.out.println("[unseen-test] candle: 30 of 30 inside the room (bed against the wall, overhang outside), skipped when the floor was carpeted");
+	}
+
+	private static boolean runCandle(net.minecraft.server.MinecraftServer srv) {
+		ServerPlayer player = srv.getPlayerList().getPlayers().get(0);
+		PlayerRecord record = Director.get().record(player);
+		for (HauntEvent event : Director.get().events()) {
+			if (event.id().equals("candle")) {
+				return Director.get().runEvent(player, record, event, Director.get().now());
+			}
+		}
+		throw new AssertionError("no candle event registered");
+	}
+
+	private static List<BlockPos> candlesNear(ServerLevel level, int free) {
+		List<BlockPos> found = new ArrayList<>();
+		for (int x = 64; x <= 84; x++) {
+			for (int y = free - 3; y <= free + 4; y++) {
+				for (int z = 64; z <= 84; z++) {
+					if (level.getBlockState(new BlockPos(x, y, z)).is(Blocks.CANDLE)) {
+						found.add(new BlockPos(x, y, z));
+					}
+				}
+			}
+		}
+		return found;
 	}
 
 	private static void check(boolean condition, String message) {
