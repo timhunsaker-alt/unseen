@@ -364,7 +364,7 @@ final class UnseenTikTok {
 		for (int[] c : new int[][] {{0, 0}, {8, 0}, {0, 6}, {8, 6}}) {
 			fill(c[0], 0, c[1], c[0], 4, c[1], "minecraft:spruce_log");
 		}
-		fill(-1, 5, -1, 9, 5, 7, "minecraft:spruce_slab[type=bottom]");
+		fill(-1, 5, -1, 9, 5, 6, "minecraft:spruce_slab[type=bottom]");   // no eave over the doorstep: the doorstep is open to the sky
 		fill(0, 6, 1, 8, 6, 5, "minecraft:spruce_slab[type=bottom]");
 		fill(0, 7, 2, 8, 7, 4, "minecraft:spruce_slab[type=bottom]");
 		fill(0, 5, 0, 8, 5, 6, "minecraft:spruce_planks");
@@ -398,16 +398,21 @@ final class UnseenTikTok {
 		set(5, 0, 7, "minecraft:lantern");   // the porch light, east of the door
 		// a pen to the east: spruce fence round x 22..30, z -2..6, with sheep and cows in it
 		fill(22, 0, -2, 30, 0, -2, "minecraft:spruce_fence");
-		fill(22, 0, 6, 30, 0, 6, "minecraft:spruce_fence");
 		fill(22, 0, -2, 22, 0, 6, "minecraft:spruce_fence");
 		fill(30, 0, -2, 30, 0, 6, "minecraft:spruce_fence");
+		fill(23, 0, 6, 29, 0, 6, "minecraft:spruce_fence");
+		fill(24, 0, 6, 28, 0, 6, "minecraft:air");   // the gate side left open toward the camera, the animals in view
+		set(22, 1, -2, "minecraft:lantern");
+		set(30, 1, -2, "minecraft:lantern");
+		set(22, 1, 6, "minecraft:lantern");
 		// snow layers on the yard (not in the cabin)
 		server.computeOnServer(srv -> {
 			ServerLevel level = srv.overworld();
 			BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
 			for (int x = -58; x <= 58; x++) {
 				for (int z = -58; z <= 58; z++) {
-					if (x >= -1 && x <= 9 && z >= -1 && z <= 7) {
+					// snow right up to the walls (prints can walk to a window), but not the cabin itself nor the doorstep and porch light
+					if (x >= 0 && x <= 8 && z >= 0 && z <= 6 || z == 7 && (x == 4 || x == 5)) {
 						continue;
 					}
 					int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ox + x, oz + z);
@@ -450,12 +455,12 @@ final class UnseenTikTok {
 	/** 7: the witness. In the yard, the pen in front; every animal stops and stares at the same empty spot behind the camera; it turns
 	 * round to look: snow and the dark. */
 	private void witness() {
-		Cam front = at(26.0, 1.62, 12.0, 26.0, 0.8, 2.0), back = at(26.0, 1.62, 12.2, 26.0, 1.4, 30.0);
+		Cam front = at(26.0, 2.1, 11.0, 26.0, 0.6, 2.0), back = at(26.0, 2.1, 11.2, 26.0, 1.4, 30.0);
 		film(7, "witness", 250, 0.03, t -> {
 			if (t == 50) {
 				scare("witness");
 			}
-			Cam c = front.lerp(at(26.0, 1.62, 10.6, 26.0, 0.8, 2.0), ease(t / 150.0));
+			Cam c = front.lerp(at(26.0, 1.9, 9.4, 26.0, 0.6, 2.0), ease(t / 150.0));
 			if (t <= 160) {
 				return c;
 			}
@@ -597,13 +602,29 @@ final class UnseenTikTok {
 		if (!placed) {
 			throw new IllegalStateException("no map in the chest");
 		}
-		Cam a = at(5.9, 2.75, 3.5, 7.5, 1.05, 3.5), b = at(6.55, 2.35, 3.5, 7.5, 1.05, 3.5);
-		film(8, "map", 240, 0.015, t -> a.lerp(b, ease(t / 240.0)));
+		// straight down on the map, the top of the frame north: from 1.6 above it to 1.0 (the map fills the frame's width)
+		Cam a = at(7.5, 2.65, 3.5, 7.5, 1.0, 3.45), b = at(7.5, 2.05, 3.5, 7.5, 1.0, 3.45);
+		film(8, "map", 240, 0.006, t -> a.lerp(b, ease(t / 240.0)));
 	}
 
 	/** 9: the candle on the floor by the bed, lit; it was dark when you left. */
 	private void candle() {
-		Cam a = at(5.6, 1.7, 4.8, 1.6, 0.2, 2.2), b = at(3.4, 1.45, 3.6, 1.4, 0.2, 2.0);
+		BlockPos c = server.computeOnServer(srv -> {
+			ServerLevel level = srv.overworld();
+			for (BlockPos q : BlockPos.betweenClosed(bed.offset(-3, -1, -3), bed.offset(6, 2, 6))) {
+				if (net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level.getBlockState(q).getBlock()).getPath().endsWith("candle")) {
+					return q.immutable();
+				}
+			}
+			return null;
+		});
+		if (c == null) {
+			throw new IllegalStateException("no candle by the bed");
+		}
+		double cx = c.getX() + 0.5 - ox, cy = c.getY() - gy + 0.25, cz = c.getZ() + 0.5 - oz;
+		log(String.format(Locale.ROOT, "candle at %.1f %.1f %.1f", cx, cy, cz));
+		// from the room's south-east, low, pushing in on the candle with the bed beside it
+		Cam a = at(6.2, 1.6, 5.0, cx, cy, cz), b = at(cx + 1.6, cy + 0.9, cz + 1.4, cx, cy, cz);
 		film(9, "candle", 260, 0.03, t -> a.lerp(b, ease(t / 260.0)));
 	}
 
