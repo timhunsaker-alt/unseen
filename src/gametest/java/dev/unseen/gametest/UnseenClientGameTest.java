@@ -34,6 +34,10 @@ public class UnseenClientGameTest implements FabricClientGameTest {
 			new UnseenTrailer(context).run();   // the channel trailer's films, not the checks
 			return;
 		}
+		if ("tiktok".equals(System.getenv("UNSEEN_ONLY"))) {
+			new UnseenTikTok(context).run();   // the vertical TikTok trailer's films
+			return;
+		}
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			TestServerContext server = world.getServer();
 			context.waitTicks(40);
