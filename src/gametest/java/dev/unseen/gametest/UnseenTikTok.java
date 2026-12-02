@@ -113,7 +113,7 @@ final class UnseenTikTok {
 			context.waitTicks(40);
 			cmd("time set 17800");
 			List<String> failed = new ArrayList<>();
-			Runnable[] steps = {this::leave, this::knock, this::witness, this::farScares, this::prints, this::topDown, this::door, this::window,
+			Runnable[] steps = {this::leave, this::knock, this::witness, this::farScares, this::prints, this::topDown, this::door,
 					this::map, this::candle, this::doorstep, this::wide};
 			for (int i = 0; i < steps.length; i++) {
 				try {
@@ -382,9 +382,10 @@ final class UnseenTikTok {
 		set(4, 1, 6, "minecraft:spruce_door[facing=north,half=upper,hinge=left,open=false]");
 		door = new BlockPos(ox + 4, gy, oz + 6);
 		// inside: the bed in the north-west corner, a furnace, a crafting table and a chest on the east wall, lanterns hung
-		set(1, 0, 1, "minecraft:red_bed[facing=north,part=head]");
-		set(1, 0, 2, "minecraft:red_bed[facing=north,part=foot]");
-		bed = new BlockPos(ox + 1, gy, oz + 1);
+		// the bed a block off the walls, so every spot "beside the bed" the candle may pick is inside the room
+		set(2, 0, 2, "minecraft:red_bed[facing=north,part=head]");
+		set(2, 0, 3, "minecraft:red_bed[facing=north,part=foot]");
+		bed = new BlockPos(ox + 2, gy, oz + 2);
 		set(7, 0, 2, "minecraft:furnace[facing=west]");
 		set(7, 0, 3, "minecraft:crafting_table");
 		set(7, 0, 4, "minecraft:chest[facing=west]");
@@ -393,9 +394,10 @@ final class UnseenTikTok {
 		set(2, 3, 3, "minecraft:lantern[hanging=true]");
 		set(6, 3, 3, "minecraft:lantern[hanging=true]");
 		set(3, 0, 1, "minecraft:spruce_trapdoor[half=top,open=false]");
-		set(1, 0, 4, "minecraft:white_carpet");
-		set(2, 0, 4, "minecraft:white_carpet");
+		set(1, 0, 5, "minecraft:white_carpet");
+		set(2, 0, 5, "minecraft:white_carpet");
 		set(5, 0, 7, "minecraft:lantern");   // the porch light, east of the door
+		set(4, -1, 7, "minecraft:grass_block");   // the doorstep: a patch of ground a flower can stand on
 		// a pen to the east: spruce fence round x 22..30, z -2..6, with sheep and cows in it
 		fill(22, 0, -2, 30, 0, -2, "minecraft:spruce_fence");
 		fill(22, 0, -2, 22, 0, 6, "minecraft:spruce_fence");
@@ -436,14 +438,14 @@ final class UnseenTikTok {
 
 	/** 2: leaving at night: the camera backs away from the shut door, the porch light on the snow. */
 	private void leave() {
-		Cam a = at(4.5, 1.7, 8.6, 4.5, 1.1, 6.0), b = at(4.2, 2.0, 19.0, 4.5, 1.3, 6.0);
+		Cam a = at(4.5, 1.8, 10.5, 4.5, 1.1, 6.0), b = at(4.2, 2.1, 20.0, 4.5, 1.3, 6.0);
 		film(2, "leave", 260, 0.035, t -> a.lerp(b, ease(t / 260.0)));
 	}
 
 	/** 6: the knock. Inside, facing the bed; three knocks on the shut door behind; the camera turns to the door: nobody. */
 	private void knock() {
 		// the knock needs the door 3 to 16 blocks off and out of view: the camera by the bookshelves, facing the bed, the door behind
-		Cam bedward = at(5.6, 1.62, 1.9, 1.5, 0.6, 1.5), doorward = at(5.4, 1.62, 2.1, 4.5, 1.0, 6.5);
+		Cam bedward = at(5.6, 1.62, 1.9, 2.3, 0.5, 2.6), doorward = at(5.4, 1.62, 2.1, 4.5, 1.0, 6.5);
 		film(6, "knock", 300, 0.02, t -> {
 			if (t == 30) {
 				scare("knock");
