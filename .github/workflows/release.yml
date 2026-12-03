@@ -1,0 +1,60 @@
+name: Release
+
+# Pushing a tag such as v0.2.0 builds all four jars (Unseen and Unseen Voice, for Fabric and for NeoForge) and publishes them
+# as a GitHub Release. The tag must match `version` in gradle.properties.
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            25
+      - uses: gradle/actions/setup-gradle@v4
+      - run: chmod +x gradlew
+      - name: Check the tag matches the mod version
+        run: |
+          version=$(grep '^version=' gradle.properties | cut -d= -f2)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match version=$version in gradle.properties" >&2
+            exit 1
+          fi
+      - run: ./gradlew build --stacktrace
+      - run: ./gradlew :neoforge:runGameTestServer :voice-neoforge:runGameTestServer --stacktrace
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          jars=$(ls fabric/build/libs/unseen-fabric-*.jar \
+                    neoforge/build/libs/unseen-neoforge-*.jar \
+                    unseen-voice/fabric/build/libs/unseen-voice-fabric-*.jar \
+                    unseen-voice/neoforge/build/libs/unseen-voice-neoforge-*.jar | grep -v -- '-sources\.jar$')
+          if [ "$(echo "$jars" | wc -l)" -ne 4 ]; then
+            echo "Expected 4 jars, found:" >&2; echo "$jars" >&2; exit 1
+          fi
+          prev=$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || true)
+          if [ -n "$prev" ]; then range="$prev..$GITHUB_REF_NAME"; else range="$GITHUB_REF_NAME"; fi
+          {
+            echo "Unseen $GITHUB_REF_NAME for Minecraft 26.3."
+            echo
+            echo "- **Fabric:** unseen-fabric-*.jar (needs Fabric API)."
+            echo "- **NeoForge:** unseen-neoforge-*.jar."
+            echo "- **Voice companion (optional, server only):** unseen-voice-fabric-*.jar or unseen-voice-neoforge-*.jar, with Simple Voice Chat for the same loader."
+            echo
+            if [ -n "$prev" ]; then echo "## Changes since $prev"; else echo "## Changes"; fi
+            git log --pretty='- %s' "$range"
+          } > notes.md
+          gh release create "$GITHUB_REF_NAME" --title "Unseen $GITHUB_REF_NAME" --notes-file notes.md $jars

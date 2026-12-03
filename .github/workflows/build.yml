@@ -1,0 +1,34 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          # 21 for NeoForge's build tools, 25 (the last, the default) for the mod
+          java-version: |
+            21
+            25
+      - uses: gradle/actions/setup-gradle@v4
+      - run: chmod +x gradlew
+      - run: ./gradlew build --stacktrace
+      # the NeoForge smoke tests run headless; the Fabric client game test needs a display and runs on the Mac
+      - run: ./gradlew :neoforge:runGameTestServer --stacktrace
+      - run: ./gradlew :voice-neoforge:runGameTestServer --stacktrace
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: unseen-jars
+          path: |
+            fabric/build/libs/unseen-fabric-*.jar
+            neoforge/build/libs/unseen-neoforge-*.jar
+            unseen-voice/fabric/build/libs/unseen-voice-fabric-*.jar
+            unseen-voice/neoforge/build/libs/unseen-voice-neoforge-*.jar
+            !**/*-sources.jar
