@@ -5,22 +5,24 @@ from somewhere behind you, something says what you said. Or something you didn't
 
 Everything runs on **your own machines**. Nothing is sent to any outside service.
 
-> **Status:** compiles, loads next to Simple Voice Chat 2.6.26 for Minecraft 26.3, and registers with
-> the voice chat. The VoiceStudio calls (making a cloned voice, generating a phrase) have been tested against a
+> **Status:** compiles, loads next to Simple Voice Chat 2.6.26 for Minecraft 26.3 on Fabric and on NeoForge, and registers with
+> the voice chat (on NeoForge this is checked by `./gradlew :voice-neoforge:runGameTestServer`). The VoiceStudio calls (making a cloned voice, generating a phrase) have been tested against a
 > real VoiceStudio 0.5.6 server. Recording and playback through Simple Voice Chat have **not** yet been tried with
 > real players. Expect to adjust.
 
 ## What it needs
 
-- Unseen (the base mod) and Fabric API
-- [Simple Voice Chat](https://modrinth.com/plugin/simple-voice-chat) **on the server and on every client** (2.6.26 or newer for 26.3)
+- Unseen (the base mod), for the same loader. On Fabric, also Fabric API.
+- [Simple Voice Chat](https://modrinth.com/plugin/simple-voice-chat) for the same loader, **on the server and on every client** (2.6.26 or newer for 26.3)
 - Optional, for phrases nobody said (like "hey, over here" or your name): a **VoiceStudio** server (below)
 
 Without a voice server it still works: it replays short clips of what players actually said.
 
 ## Install
 
-1. Put `unseen-voice-0.1.0.jar` in the server's `mods` folder next to `unseen-0.1.0.jar`.
+1. Put `unseen-voice-fabric-0.1.0.jar` in the server's `mods` folder next to `unseen-fabric-0.1.0.jar`
+   (on NeoForge: `unseen-voice-neoforge-0.1.0.jar` next to `unseen-neoforge-0.1.0.jar`). Its mod id is `unseen-voice` on Fabric
+   and `unseen_voice` on NeoForge, which doesn't allow hyphens; nothing else differs.
 2. Start the server once. It writes `config/unseen-voice.json`.
 3. Everyone who wants to be part of it types `/unseenvoice optin` in game. **Nothing is recorded for anyone who hasn't.**
 

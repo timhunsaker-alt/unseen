@@ -1,6 +1,6 @@
 # Unseen
 
-A horror mod for Minecraft Java 26.3 (Fabric). Something else lives in your world.
+A horror mod for Minecraft Java 26.3, for **Fabric** and **NeoForge**. Something else lives in your world.
 You never see it. It never explains itself. You just find things.
 
 ## What it does
@@ -107,38 +107,78 @@ whoever runs the server. If you'd rather players couldn't read their own, set `P
 
 ## Build and run
 
-You need **JDK 25** (Temurin is fine) and an IDE (IntelliJ IDEA 2025.3+ works best).
+You need **JDK 25** (Temurin is fine) and an IDE (IntelliJ IDEA 2025.3+ works best). Gradle itself must run on Java 25
+(set `JAVA_HOME` to it).
 
 ```bash
-./gradlew runClient     # launches Minecraft with the mod for testing
-./gradlew build         # makes the mod jar in build/libs/
+./gradlew build                    # all four jars (below)
+./gradlew :fabric:runClient        # Minecraft with the mod, on Fabric
+./gradlew :neoforge:runClient      # the same on NeoForge
+./gradlew :voice-fabric:runClient  # with the voice companion and Simple Voice Chat (also :voice-neoforge:runClient)
 ```
 
-## Install (macOS and Linux, same jar)
+One codebase makes a jar per loader. The game logic is shared; only each loader's glue differs:
 
-The jar is plain Java, so one file works everywhere: `dist/unseen-0.1.0.jar`.
+| Jar | Built in | For |
+|---|---|---|
+| `unseen-fabric-<version>.jar` | `fabric/build/libs/` | Fabric, with Fabric API |
+| `unseen-neoforge-<version>.jar` | `neoforge/build/libs/` | NeoForge |
+| `unseen-voice-fabric-<version>.jar` | `unseen-voice/fabric/build/libs/` | the voice companion, Fabric |
+| `unseen-voice-neoforge-<version>.jar` | `unseen-voice/neoforge/build/libs/` | the voice companion, NeoForge |
+
+The `-sources` jars next to them are for developers only.
+
+## Install (macOS, Windows and Linux, same jar)
+
+The jars are plain Java, so one file per loader works everywhere. Pick the loader you use; the scares are the same on both.
+Everyone who joins a world needs the mod, for the same loader as the server (the footprint is a new block).
+
+**Fabric:** `dist/unseen-fabric-0.1.0.jar`
 
 1. Install **Java 25** (Temurin is fine).
 2. Install **Fabric Loader** for Minecraft 26.3 with the installer from https://fabricmc.net/use/installer
    (Loader 0.20.1 or newer). Run it, pick 26.3, and let it create the launcher profile.
 3. Download **Fabric API for 26.3** (Modrinth: https://modrinth.com/mod/fabric-api).
-4. Put `unseen-0.1.0.jar` and the Fabric API jar in your `mods` folder:
+4. Put `unseen-fabric-0.1.0.jar` and the Fabric API jar in your `mods` folder:
    - macOS: `~/Library/Application Support/minecraft/mods`
    - Linux: `~/.minecraft/mods`
+   - Windows: `%APPDATA%\.minecraft\mods`
 5. Launch the Fabric profile.
 
-Everyone who joins a world needs the mod (the footprint is a new block).
+**NeoForge:** `dist/unseen-neoforge-0.1.0.jar`
 
-**Optional voice companion:** `dist/unseen-voice-0.1.0.jar` also needs Simple Voice Chat. See [unseen-voice/README.md](unseen-voice/README.md).
+1. Install **Java 25**.
+2. Install **NeoForge** for Minecraft 26.3 (26.3.0.101 or newer) with the installer from https://neoforged.net and let it
+   create the launcher profile.
+3. Put `unseen-neoforge-0.1.0.jar` in the same `mods` folder. Nothing else is needed.
+4. Launch the NeoForge profile.
 
-To rebuild after changes: `./gradlew build`, then copy `build/libs/unseen-0.1.0.jar` and `unseen-voice/build/libs/unseen-voice-0.1.0.jar` (not the `-sources` ones) into `dist/`.
+**Optional voice companion:** `unseen-voice-fabric-0.1.0.jar` or `unseen-voice-neoforge-0.1.0.jar`, on the server only, next to
+Simple Voice Chat for the same loader. See [unseen-voice/README.md](unseen-voice/README.md).
+
+**Releases:** each version is also on the repository's GitHub Releases page with all four jars. A release is made by pushing a
+tag such as `v0.2.0` (it must match `version` in `gradle.properties`); `.github/workflows/release.yml` builds the jars, runs the
+NeoForge smoke tests and publishes them with the list of commits since the previous tag. `.github/workflows/build.yml` builds
+every push and pull request.
+
+To refresh `dist/` after changes: `./gradlew build`, then copy the four jars from the table above (not the `-sources` ones) into `dist/`.
 
 ## Automated tests
 
-`./gradlew runClientGameTest` starts a real world (a game window opens for about a minute), builds a scene, runs a scare and checks
+`./gradlew :fabric:runClientGameTest` starts a real world on Fabric (a game window opens for about a minute), builds a scene, runs a scare and checks
 the result. The first test builds a snowy field with a leafy canopy and snow lying on top of the leaves, runs the footprints scare, and
-checks every print is on the ground and none are in the trees. A second test makes a furnace fill itself, checks it lights and cooks into a Suspicious Steak, and checks each eating outcome and the log entry. They save screenshots to `build/run/clientGameTest/screenshots/`.
-The tests are in `src/gametest/`; add a scene there when a scare misbehaves, so it can't come back.
+checks every print is on the ground and none are in the trees. A second test makes a furnace fill itself, checks it lights and cooks into a Suspicious Steak, and checks each eating outcome and the log entry. A third checks the candle stays inside the bedroom. They save screenshots to `fabric/build/run/clientGameTest/screenshots/`.
+The tests are in `fabric/src/gametest/`; add a scene there when a scare misbehaves, so it can't come back.
+
+On NeoForge, headless smoke tests check the loader glue (no window; CI runs them too):
+
+- `./gradlew :neoforge:runGameTestServer`: the block, items and commands are registered; the two network payloads are registered
+  the right way round, survive a round trip, and are only sent to clients that have the mod; sleeping, waking, chat and death each
+  reach the director; and one real scare (the suspicious steak) fills a furnace, cooks and is logged.
+- `./gradlew :voice-neoforge:runGameTestServer`: the voice companion loads next to the real Simple Voice Chat for NeoForge, which
+  finds its plugin; its scare and `/unseenvoice` are registered.
+
+They are in `neoforge/src/gametest/` and `unseen-voice/neoforge/src/gametest/`.
 
 ## Testing without waiting days
 
@@ -162,17 +202,26 @@ Delete it to reset the haunting.
 ## Where things live
 
 ```
-src/main/java/dev/unseen/
+common/src/main/java/dev/unseen/          everything the game does, for both loaders
   director/Director.java    the entity: decides when and what
   director/Tuning.java      ALL the numbers (how often, how scary)  <- start here
   director/Senses.java      "can they see this spot?", snow, chests
   events/                   one file per scare
   block/FootprintBlock.java the footprint in the snow
-src/client/java/dev/unseen/client/
-  PhotoCamera.java          takes the sleeping photo
-  Darkroom.java             turns it into a grainy black-and-white map
+  client/PhotoCamera.java   takes the sleeping photo
+  client/Darkroom.java      turns it into a grainy black-and-white map
+  platform/Platform.java    the only things common code asks of a loader (config folder, sending packets)
+  Unseen.java               the handlers each loader's events are wired to
+fabric/                     Fabric's entry points (UnseenFabric, UnseenFabricClient), fabric.mod.json, the client game tests
+neoforge/                   NeoForge's entry points (UnseenNeoForge, UnseenNeoForgeClient), neoforge.mods.toml, smoke tests
+unseen-voice/common|fabric|neoforge   the voice companion, split the same way
+build-logic/                the shared Gradle setup (the same as Wildcatter's)
 tools/make_assets.py        draws the footprint shape (edit BOOT to change it)
 ```
+
+Common code compiles against plain Minecraft, so it can't reach Fabric or NeoForge by accident. When it needs something from
+the loader, add it to `Platform` and to both `FabricPlatform` and `NeoForgePlatform`. When it needs a new game event, add a
+handler to `Unseen.java` and wire it in both `UnseenFabric` and `UnseenNeoForge`.
 
 ## Adding a new scare
 
@@ -194,5 +243,8 @@ been to; a second photo, from the doorway; a note-block tone from somewhere with
   the mod installed too (the footprint is a new block).
 - The photo makes the screen flicker for about a tenth of a second while it's taken.
   That's the only clue. (It's a feature.)
-- Written against the Fabric API for 26.3. If your game is 26.1.2, change the
-  versions in `gradle.properties`; a few names may need fixing when it compiles.
+- Built for Minecraft 26.3 only, on Fabric (Loader 0.20.1, Fabric API 0.165.0) and NeoForge (26.3.0.101). The versions are in
+  `gradle.properties`.
+- The two loaders behave the same. The small differences in when an event fires: on NeoForge the director learns you went to bed
+  one tick after you lie down (NeoForge only asks "may they sleep?"; the next tick checks you did), and the world memory is saved
+  with the overworld's save rather than after the whole save.

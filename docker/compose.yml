@@ -19,6 +19,7 @@ services:
     environment:
       # Set EULA=TRUE in .env only after reading https://aka.ms/MinecraftEULA
       EULA: "${EULA:-FALSE}"
+      # Fabric by default. To run NeoForge instead, see "Docker on NeoForge" in docs/server-setup.md.
       TYPE: FABRIC
       VERSION: "26.3"
       MEMORY: "${MEMORY:-4G}"
@@ -32,10 +33,10 @@ services:
       MODRINTH_PROJECTS: |
         fabric-api:EQKgpeKu
         simple-voice-chat:cZm965sW
-      # Unseen and the voice companion, from this repository's dist/ folder.
+      # Unseen and the voice companion (their Fabric builds), from this repository's dist/ folder.
       MODS: |
-        https://raw.githubusercontent.com/timhunsaker-alt/unseen/main/dist/unseen-0.1.0.jar
-        https://raw.githubusercontent.com/timhunsaker-alt/unseen/main/dist/unseen-voice-0.1.0.jar
+        https://raw.githubusercontent.com/timhunsaker-alt/unseen/main/dist/unseen-fabric-0.1.0.jar
+        https://raw.githubusercontent.com/timhunsaker-alt/unseen/main/dist/unseen-voice-fabric-0.1.0.jar
       # Where the voice server is, and its key. Leave the URL empty to only replay recorded clips.
       UNSEEN_VOICE_URL: "${UNSEEN_VOICE_URL:-}"
       UNSEEN_VOICE_API_KEY: "${UNSEEN_VOICE_API_KEY:-}"
