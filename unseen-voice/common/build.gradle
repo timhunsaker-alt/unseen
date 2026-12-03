@@ -1,0 +1,55 @@
+plugins {
+	id 'multiloader-common'
+	id 'net.neoforged.moddev'
+}
+
+// The voice companion's shared code. Like Unseen's common, it compiles against plain vanilla Minecraft (NeoForm),
+// Unseen's common code and Simple Voice Chat's API; voice-fabric and voice-neoforge hold the loader glue.
+neoForge {
+	neoFormVersion = neo_form_version
+}
+
+dependencies {
+	compileOnly(project(':common')) {
+		def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
+		attributes {
+			attribute(loaderAttribute, 'common')
+		}
+	}
+	compileOnly("de.maxhenkel.voicechat:voicechat-api:${voicechat_api_version}")
+}
+
+configurations {
+	commonJava {
+		canBeResolved = false
+		canBeConsumed = true
+	}
+	commonResources {
+		canBeResolved = false
+		canBeConsumed = true
+	}
+}
+
+artifacts {
+	commonJava sourceSets.main.java.sourceDirectories.singleFile
+	commonResources sourceSets.main.resources.sourceDirectories.singleFile
+}
+
+// Implement mcgradleconventions loader attribute
+def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
+['apiElements', 'runtimeElements', 'sourcesElements'].each { variant ->
+	configurations.named(variant) {
+		attributes {
+			attribute(loaderAttribute, 'common')
+		}
+	}
+}
+sourceSets.configureEach {
+	[it.compileClasspathConfigurationName, it.runtimeClasspathConfigurationName].each { variant ->
+		configurations.named(variant) {
+			attributes {
+				attribute(loaderAttribute, 'common')
+			}
+		}
+	}
+}

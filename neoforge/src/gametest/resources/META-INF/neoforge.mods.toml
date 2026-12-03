@@ -1,0 +1,16 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "CC0-1.0"
+
+[[mods]]
+modId = "unseen_gametest"
+version = "1.0.0"
+displayName = "Unseen game tests (NeoForge)"
+description = '''The NeoForge smoke tests.'''
+
+[[dependencies.unseen_gametest]]
+modId = "unseen"
+type = "required"
+versionRange = "*"
+ordering = "AFTER"
+side = "BOTH"

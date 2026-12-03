@@ -1,0 +1,40 @@
+modLoader = "javafml"
+loaderVersion = "${neoforge_loader_version_range}"
+license = "${license}"
+issueTrackerURL = "https://github.com/timhunsaker-alt/unseen/issues"
+
+[[mods]]
+modId = "unseen_voice"
+version = "${version}"
+displayName = "Unseen Voice"
+authors = "${mod_author}"
+description = '''Companion to Unseen. It remembers how you sound.'''
+
+[[dependencies.unseen_voice]]
+modId = "neoforge"
+type = "required"
+versionRange = "[${neoforge_version},)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.unseen_voice]]
+modId = "minecraft"
+type = "required"
+versionRange = "${minecraft_version_range}"
+ordering = "NONE"
+side = "BOTH"
+
+# the base mod: the voice scare is added to its director, so Unseen loads first
+[[dependencies.unseen_voice]]
+modId = "unseen"
+type = "required"
+versionRange = "*"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.unseen_voice]]
+modId = "voicechat"
+type = "required"
+versionRange = "*"
+ordering = "NONE"
+side = "BOTH"

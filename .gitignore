@@ -28,9 +28,10 @@ bin/
 
 *.DS_Store
 
-# fabric
+# fabric and neoforge dev runs
 
 run/
+runs/
 
 # java
 

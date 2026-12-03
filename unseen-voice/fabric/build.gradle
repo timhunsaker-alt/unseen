@@ -1,0 +1,36 @@
+plugins {
+	id 'multiloader-loader'
+	id 'net.fabricmc.fabric-loom'
+}
+
+dependencies {
+	minecraft("com.mojang:minecraft:${minecraft_version}")
+	implementation("net.fabricmc:fabric-loader:${fabric_loader_version}")
+	implementation("net.fabricmc.fabric-api:fabric-api:${fabric_version}")
+
+	// The base mod: this one adds scares to its director.
+	implementation(project(':fabric'))
+
+	// Simple Voice Chat: the API to compile against, and the real mod to run next to in the dev client.
+	compileOnly("de.maxhenkel.voicechat:voicechat-api:${voicechat_api_version}")
+	localRuntime("maven.modrinth:simple-voice-chat:${voicechat_fabric_version}")
+}
+
+// Implement mcgradleconventions loader attribute
+def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
+['apiElements', 'runtimeElements', 'sourcesElements', 'includeInternal', 'modCompileClasspath'].each { variant ->
+	configurations.named(variant) {
+		attributes {
+			attribute(loaderAttribute, 'fabric')
+		}
+	}
+}
+sourceSets.configureEach {
+	[it.compileClasspathConfigurationName, it.runtimeClasspathConfigurationName].each { variant ->
+		configurations.named(variant) {
+			attributes {
+				attribute(loaderAttribute, 'fabric')
+			}
+		}
+	}
+}

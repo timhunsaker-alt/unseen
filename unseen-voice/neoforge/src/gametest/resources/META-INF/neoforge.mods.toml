@@ -1,0 +1,16 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "CC0-1.0"
+
+[[mods]]
+modId = "unseen_voice_gametest"
+version = "1.0.0"
+displayName = "Unseen Voice game test (NeoForge)"
+description = '''The voice companion's NeoForge smoke test.'''
+
+[[dependencies.unseen_voice_gametest]]
+modId = "unseen_voice"
+type = "required"
+versionRange = "*"
+ordering = "AFTER"
+side = "BOTH"

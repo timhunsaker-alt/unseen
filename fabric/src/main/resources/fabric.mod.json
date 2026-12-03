@@ -1,0 +1,27 @@
+{
+	"schemaVersion": 1,
+	"id": "unseen",
+	"version": "${version}",
+	"name": "Unseen",
+	"description": "${description}",
+	"authors": [
+		"${mod_author}"
+	],
+	"license": "${license}",
+	"icon": "assets/unseen/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"dev.unseen.fabric.UnseenFabric"
+		],
+		"client": [
+			"dev.unseen.fabric.client.UnseenFabricClient"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=${fabric_loader_version}",
+		"minecraft": "~${minecraft_version}",
+		"java": ">=${java_version}",
+		"fabric-api": "*"
+	}
+}

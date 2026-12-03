@@ -1,0 +1,75 @@
+plugins {
+	id 'multiloader-loader'
+	id 'net.neoforged.moddev'
+}
+
+// the smoke test lives apart from the mod, as its own small test mod
+sourceSets {
+	gametest {
+		compileClasspath += main.compileClasspath + main.output
+		runtimeClasspath += main.runtimeClasspath + main.output
+	}
+}
+
+dependencies {
+	// The base mod: this one adds scares to its director.
+	implementation(project(':neoforge'))
+
+	// Simple Voice Chat: the API to compile against, and the real NeoForge mod (Modrinth's maven) to run next to.
+	compileOnly("de.maxhenkel.voicechat:voicechat-api:${voicechat_api_version}")
+	runtimeOnly("maven.modrinth:simple-voice-chat:${voicechat_neoforge_version}")
+}
+
+neoForge {
+	version = neoforge_version
+	runs {
+		configureEach {
+			systemProperty('neoforge.enabledGameTestNamespaces', 'unseen_voice_gametest')
+		}
+		client {
+			client()
+			gameDirectory = project.file('runs/client')
+		}
+		server {
+			server()
+			gameDirectory = project.file('runs/server')
+			programArgument('--nogui')
+		}
+		// The NeoForge smoke test: ./gradlew :voice-neoforge:runGameTestServer
+		gameTestServer {
+			type = 'gameTestServer'
+			gameDirectory = project.file('runs/gametest')
+			sourceSet = sourceSets.gametest
+		}
+	}
+	mods {
+		"unseen" {
+			sourceSet project(':neoforge').sourceSets.main
+		}
+		"unseen_voice" {
+			sourceSet sourceSets.main
+		}
+		"unseen_voice_gametest" {
+			sourceSet sourceSets.gametest
+		}
+	}
+}
+
+// Implement mcgradleconventions loader attribute
+def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
+['apiElements', 'runtimeElements', 'sourcesElements'].each { variant ->
+	configurations.named(variant) {
+		attributes {
+			attribute(loaderAttribute, 'neoforge')
+		}
+	}
+}
+sourceSets.configureEach {
+	[it.compileClasspathConfigurationName, it.runtimeClasspathConfigurationName, it.getTaskName(null, 'jarJar')].findAll { configurations.findByName(it) != null }.each { variant ->
+		configurations.named(variant) {
+			attributes {
+				attribute(loaderAttribute, 'neoforge')
+			}
+		}
+	}
+}

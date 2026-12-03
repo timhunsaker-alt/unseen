@@ -1,15 +1,36 @@
 pluginManagement {
 	repositories {
-		maven {
-			name = 'Fabric'
-			url = 'https://maven.fabricmc.net/'
-		}
-		mavenCentral()
 		gradlePluginPortal()
+		mavenCentral()
+		exclusiveContent {
+			forRepository {
+				maven {
+					name = 'Fabric'
+					url = uri('https://maven.fabricmc.net')
+				}
+			}
+			filter {
+				includeGroupAndSubgroups('net.fabricmc')
+			}
+		}
 	}
 }
 
-rootProject.name = 'unseen'
+plugins {
+	id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
 
-// The voice companion mod: records and replays players' voices through Simple Voice Chat.
-include 'unseen-voice'
+// One codebase, a jar per loader (the same layout as Wildcatter): common holds the game logic; fabric and neoforge hold
+// each loader's entry points. The voice companion is built the same way, from unseen-voice/.
+rootProject.name = 'unseen'
+includeBuild('build-logic')
+include('common')
+include('fabric')
+include('neoforge')
+
+include('voice-common')
+include('voice-fabric')
+include('voice-neoforge')
+project(':voice-common').projectDir = file('unseen-voice/common')
+project(':voice-fabric').projectDir = file('unseen-voice/fabric')
+project(':voice-neoforge').projectDir = file('unseen-voice/neoforge')
